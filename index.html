@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>RunRoute Generator - ランニングルート自動作成</title>
+  <meta name="description" content="開始地点と距離を指定して最適な周回・片道ランニングルートを自動生成し、GPX出力できるWeb・Androidアプリ">
+  <meta property="og:title" content="RunRoute Generator - ランニングルート自動作成">
+  <meta property="og:description" content="開始地点と距離を指定して最適なランニングコースを自動生成。GPXエクスポート対応。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0f172a">
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <!-- Google Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+  <div id="app">
+    <!-- Main App Navigation Tab Bar (PC: Left Side Activity Bar / Mobile: Bottom Navigation Bar) -->
+    <nav class="app-tab-bar" id="app-tab-bar">
+      <button type="button" class="nav-tab active" id="tab-loop" data-mode="loop" title="周回モード (スタートに戻る)">
+        <span class="material-icons-round">autorenew</span>
+        <span class="tab-label">周回</span>
+      </button>
+      <button type="button" class="nav-tab" id="tab-oneway" data-mode="one_way" title="片道モード (指定方角へ)">
+        <span class="material-icons-round">east</span>
+        <span class="tab-label">片道</span>
+      </button>
+
+      <div class="nav-tab-divider"></div>
+
+      <button type="button" class="nav-tab" id="tab-favorites" title="保存済みルート">
+        <span class="material-icons-round">star</span>
+        <span class="tab-label">保存</span>
+      </button>
+      <button type="button" class="nav-tab" id="tab-theme" title="地図テーマ">
+        <span class="material-icons-round">layers</span>
+        <span class="tab-label">テーマ</span>
+      </button>
+    </nav>
+
+    <!-- Top Bar / Search Navigation -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="material-icons-round brand-icon">directions_run</span>
+        <h1 class="brand-title">RunRoute</h1>
+      </div>
+
+      <div class="search-box-container">
+        <div class="search-input-wrapper">
+          <span class="material-icons-round search-icon">search</span>
+          <input type="text" id="location-search" placeholder="開始地点を検索 (例: 東京駅, 代々木公園)..." autocomplete="off">
+          <button id="clear-search-btn" class="icon-btn search-clear-btn" aria-label="検索クリア" style="display: none;">
+            <span class="material-icons-round">close</span>
+          </button>
+        </div>
+        <div id="search-results" class="search-results-dropdown"></div>
+      </div>
+
+      <div class="top-actions">
+        <button id="favorites-btn" class="icon-btn" title="保存済みルート">
+          <span class="material-icons-round">star</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Map Container -->
+    <main class="map-viewport">
+      <div id="map"></div>
+
+      <!-- Floating Map Control Buttons -->
+      <div class="map-controls">
+        <button id="locate-btn" class="map-btn" title="現在地に移動">
+          <span class="material-icons-round">my_location</span>
+        </button>
+        <button id="tile-toggle-btn" class="map-btn" title="地図テーマ切り替え">
+          <span class="material-icons-round">map</span>
+        </button>
+        <button id="reset-map-btn" class="map-btn" title="マップ全表示">
+          <span class="material-icons-round">center_focus_strong</span>
+        </button>
+      </div>
+
+      <!-- Map Prompt Banner -->
+      <div id="map-hint-banner" class="hint-banner">
+        <span class="material-icons-round">touch_app</span>
+        <span>地図上をタップして開始地点を変更できます</span>
+      </div>
+    </main>
+
+    <!-- Bottom Sheet Control Panel -->
+    <aside class="control-panel" id="control-panel">
+      <div class="sheet-handle-bar" id="sheet-handle" role="button" tabindex="0" aria-label="パネルを開閉">
+        <div class="sheet-handle"></div>
+        <span class="sheet-handle-label" id="sheet-handle-label">設定をたたむ</span>
+      </div>
+
+      <div class="panel-content">
+        <!-- Tab View 1: Route Generator Settings & Results -->
+        <div id="view-settings" class="tab-view active">
+          <!-- Route Generator Settings Section -->
+          <section class="settings-section">
+            <!-- Distance Selection -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="distance-range">目標走行距離</label>
+                <div class="distance-badge">
+                  <input type="number" id="distance-number" value="5.0" min="1" max="50" step="0.5">
+                  <span class="unit">km</span>
+                </div>
+              </div>
+              
+              <input type="range" id="distance-range" min="1" max="42" step="0.5" value="5.0" class="custom-slider">
+
+              <!-- Quick Distance Presets -->
+              <div class="preset-chips">
+                <button type="button" class="chip" data-distance="3.0">3 km</button>
+                <button type="button" class="chip active" data-distance="5.0">5 km</button>
+                <button type="button" class="chip" data-distance="10.0">10 km</button>
+                <button type="button" class="chip" data-distance="15.0">15 km</button>
+                <button type="button" class="chip" data-distance="21.1">ハーフ (21.1)</button>
+                <button type="button" class="chip" data-distance="42.2">フル (42.2)</button>
+              </div>
+            </div>
+
+            <!-- Route Options (2-column grid: Shape or Direction + Pace) -->
+            <div class="form-grid">
+              <div class="form-group" id="route-type-group">
+                <label for="route-type">コース形状</label>
+                <select id="route-type" class="custom-select">
+                  <option value="loop" selected>🔄 周回ループ</option>
+                  <option value="out_back">↔️ 往復 (折り返し)</option>
+                  <option value="figure_eight">♾️ 8の字ループ</option>
+                </select>
+              </div>
+
+              <div class="form-group" id="direction-group" style="display: none;">
+                <label for="route-direction">進行方角</label>
+                <select id="route-direction" class="custom-select">
+                  <option value="0">⬆️ 北</option>
+                  <option value="45">↗️ 北東</option>
+                  <option value="90" selected>➡️ 東</option>
+                  <option value="135">↘️ 南東</option>
+                  <option value="180">⬇️ 南</option>
+                  <option value="225">↙️ 南西</option>
+                  <option value="270">⬅️ 西</option>
+                  <option value="315">↖️ 北西</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="runner-pace">想定ペース</label>
+                <select id="runner-pace" class="custom-select">
+                  <option value="4.0">⚡ 4:00 /km</option>
+                  <option value="5.0">🏃 5:00 /km</option>
+                  <option value="6.0" selected>🚶‍♂️ 6:00 /km</option>
+                  <option value="7.0">🐢 7:00 /km</option>
+                  <option value="8.0">🚶 8:00 /km</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons-group">
+              <button id="generate-btn" class="primary-btn">
+                <span class="material-icons-round">directions_run</span>
+                <span>ルートを自動生成する</span>
+              </button>
+              <button id="regenerate-btn" class="secondary-btn" style="display: none;">
+                <span class="material-icons-round">shuffle</span>
+                <span>別のルートを試す</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Route Details Card (Shows after generation) -->
+          <section id="route-result" class="route-result-section" style="display: none;">
+            <div class="result-header">
+              <h2 class="result-title">生成されたルート</h2>
+              <span class="status-badge" id="route-type-badge">周回コース</span>
+            </div>
+
+            <!-- Metrics Summary Grid -->
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <span class="material-icons-round metric-icon dist-icon">straighten</span>
+                <div class="metric-info">
+                  <span class="metric-label">総距離</span>
+                  <span class="metric-value" id="res-distance">5.12 <small>km</small></span>
+                </div>
+              </div>
+
+              <div class="metric-card">
+                <span class="material-icons-round metric-icon time-icon">schedule</span>
+                <div class="metric-info">
+                  <span class="metric-label">予測所要時間</span>
+                  <span class="metric-value" id="res-time">30 <small>分</small></span>
+                </div>
+              </div>
+
+              <div class="metric-card">
+                <span class="material-icons-round metric-icon ele-icon">landscape</span>
+                <div class="metric-info">
+                  <span class="metric-label">獲得標高</span>
+                  <span class="metric-value" id="res-elevation">+35 <small>m</small></span>
+                </div>
+              </div>
+
+              <div class="metric-card">
+                <span class="material-icons-round metric-icon cal-icon">local_fire_department</span>
+                <div class="metric-info">
+                  <span class="metric-label">消費カロリー</span>
+                  <span class="metric-value" id="res-calories">310 <small>kcal</small></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Elevation Chart Container -->
+            <div class="elevation-chart-container">
+              <div class="chart-header">
+                <span class="chart-title">標高プロファイル</span>
+                <span class="chart-stats" id="chart-ele-range">最高: 45m / 最低: 10m</span>
+              </div>
+              <div id="elevation-svg-wrapper" class="chart-svg-wrapper">
+                <svg id="elevation-svg" viewBox="0 0 400 100" preserveAspectRatio="none"></svg>
+              </div>
+            </div>
+
+            <!-- Turn-by-turn Navigation List Accordion -->
+            <details class="directions-accordion">
+              <summary class="accordion-header">
+                <span class="material-icons-round">alt_route</span>
+                <span>道順案内 (Turn-by-Turn)</span>
+                <span class="material-icons-round expand-icon">expand_more</span>
+              </summary>
+              <div id="directions-list" class="directions-list"></div>
+            </details>
+
+            <!-- Export & Storage Actions -->
+            <div class="result-actions">
+              <button id="download-gpx-btn" class="action-btn gpx-btn">
+                <span class="material-icons-round">file_download</span>
+                <span>GPX エクスポート</span>
+              </button>
+              <button id="save-favorite-btn" class="action-btn favorite-btn">
+                <span class="material-icons-round">star_outline</span>
+                <span>保存</span>
+              </button>
+              <button id="share-btn" class="action-btn share-btn">
+                <span class="material-icons-round">share</span>
+                <span>共有</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Tab View 2: Saved Favorites Panel -->
+        <div id="view-favorites" class="tab-view" style="display: none;">
+          <div class="fav-panel-header">
+            <h2 style="font-size: 16px; font-weight: 700;">⭐ 保存したルート</h2>
+          </div>
+          <div id="panel-favorites-list" class="favorites-panel-body" style="margin-top: 12px;"></div>
+        </div>
+
+        <!-- App Legal / Attribution Footer -->
+        <footer class="panel-footer">
+          <a href="./privacy.html" class="footer-link">プライバシーポリシー・免責事項</a>
+          <span class="footer-sep">•</span>
+          <span class="footer-credit">Map &copy; OSM / OSRM</span>
+        </footer>
+      </div>
+    </aside>
+
+    <!-- Save Route Modal (replaces browser prompt()) -->
+    <div id="save-route-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="save-modal-title">ルートをお気に入りに保存</h2>
+          <button id="close-save-modal-btn" class="icon-btn" type="button" aria-label="閉じる">
+            <span class="material-icons-round">close</span>
+          </button>
+        </div>
+        <form id="save-route-form" class="modal-body">
+          <label for="save-route-name-input" class="modal-label">ルート名</label>
+          <input type="text" id="save-route-name-input" class="modal-input" maxlength="60" required placeholder="例: 皇居5km朝ラン">
+          <div class="modal-actions">
+            <button type="button" id="cancel-save-route-btn" class="secondary-btn">キャンセル</button>
+            <button type="submit" class="primary-btn">保存する</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container (replaces browser alert()) -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Favorites Drawer / Modal -->
+    <div id="favorites-modal" class="modal-overlay" style="display: none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>保存したランニングルート</h2>
+          <button id="close-favorites-btn" class="icon-btn">
+            <span class="material-icons-round">close</span>
+          </button>
+        </div>
+        <div id="favorites-list" class="modal-body">
+          <p class="empty-state">保存されたルートはまだありません。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay Spinner -->
+    <div id="loading-overlay" class="loading-overlay" style="display: none;">
+      <div class="spinner-container">
+        <div class="spinner"></div>
+        <span id="loading-text">最適なランニングルートを計算中...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- Main Application Script -->
+  <script src="app.js"></script>
+
+  <!-- PWA Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('Service Worker registered successfully.', reg.scope))
+          .catch(err => console.error('Service Worker registration failed:', err));
+      });
+    }
+  </script>
+</body>
+</html>

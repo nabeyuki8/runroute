@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>プライバシーポリシー - RunRoute Generator</title>
+  <meta name="description" content="RunRoute Generator のプライバシーポリシーおよび免責事項">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-surface: #131c2e;
+      --border-color: rgba(255, 255, 255, 0.1);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-green: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.75;
+      padding: 24px 16px 48px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 28px 24px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .back-link:hover { text-decoration: underline; }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .updated {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+    h2 {
+      font-size: 16px;
+      margin-top: 24px;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+      border-left: 3px solid var(--accent-green);
+      padding-left: 10px;
+    }
+    p, li {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    ul {
+      padding-left: 20px;
+      margin-top: 6px;
+    }
+    li { margin-bottom: 4px; }
+    a { color: #60a5fa; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <a class="back-link" href="./index.html">← RunRoute に戻る</a>
+    <h1>プライバシーポリシー</h1>
+    <p class="updated">最終更新日: 2026年11月27日</p>
+
+    <p>
+      RunRoute Generator（以下「本アプリ」）は、利用者のプライバシーを尊重し、個人情報の保護に努めます。本プライバシーポリシーでは、本アプリにおける情報の取り扱いについて説明します。
+    </p>
+
+    <h2>1. 位置情報の取り扱い</h2>
+    <p>
+      本アプリは、利用者の許可を得た場合に限り、現在地を開始地点として地図上に設定するために端末の位置情報（GPS等）を利用します。
+      取得した位置情報はルート計算のために外部ルーティングAPIへ一時的に送信されますが、本アプリの開発者が運営するサーバーに収集・保存されることはありません。
+    </p>
+
+    <h2>2. 端末内保存データ（localStorage）</h2>
+    <p>
+      お気に入り登録したランニングルートの設定は、ご利用のブラウザまたはアプリ内のローカルストレージ（<code>localStorage</code>）にのみ保存されます。アプリのデータ消去またはブラウザのキャッシュ削除によりいつでも削除できます。
+    </p>
+
+    <h2>3. 利用している外部サービス</h2>
+    <p>本アプリは地図表示・地点検索・ルート計算のために以下の第三者サービスを利用しています。各サービスのプライバシーポリシーは提供元のページをご確認ください。</p>
+    <ul>
+      <li>OpenStreetMap（地図データ・タイル表示）</li>
+      <li>OSRM（Open Source Routing Machine：歩行・ランニング経路計算）</li>
+      <li>Nominatim（OpenStreetMap ジオコーディング検索）</li>
+      <li>Google Fonts / Material Icons（フォント・アイコン表示）</li>
+    </ul>
+
+    <h2>4. 免責事項・安全に関するご注意</h2>
+    <p>
+      本アプリが自動生成するランニングルートはオープンデータに基づく参考経路です。実際の走行時は現地の交通ルール・信号・歩道の有無・夜間照明・立入禁止区域などを必ずご自身で確認し、安全を最優先してご利用ください。
+    </p>
+
+    <h2>5. プライバシーポリシーの変更</h2>
+    <p>
+      本ポリシーは機能追加や法令改正に伴い、予告なく改定することがあります。重要な変更がある場合は本ページ上でお知らせします。
+    </p>
+  </main>
+</body>
+</html>
